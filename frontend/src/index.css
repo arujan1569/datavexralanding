@@ -1,0 +1,129 @@
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/lora-latin-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+    U+FFFD;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-cloud font-sans text-navy antialiased;
+    font-optical-sizing: auto;
+  }
+
+  h1, h2, h3 {
+    @apply font-bold tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-teal ring-offset-2 ring-offset-cloud;
+  }
+
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-slate-200 bg-white;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-teal-dark px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59];
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-navy transition hover:border-navy;
+  }
+
+  .legal-content {
+    @apply text-base leading-relaxed text-slate-600;
+  }
+
+  .legal-content h2 {
+    @apply mt-12 border-b border-slate-200 pb-3 text-2xl text-navy sm:text-3xl;
+  }
+
+  .legal-content h3 {
+    @apply mt-8 text-xl text-navy;
+  }
+
+  .legal-content h4 {
+    @apply mt-6 text-lg font-bold text-navy;
+  }
+
+  .legal-content p {
+    @apply mt-4;
+  }
+
+  .legal-content ul {
+    @apply mt-4 list-disc space-y-2.5 pl-6;
+  }
+
+  .legal-content ul ul {
+    @apply mt-2 list-[circle] space-y-2;
+  }
+
+  .legal-content li > p {
+    @apply mt-1.5;
+  }
+
+  .legal-content li > p:first-child {
+    @apply mt-0;
+  }
+
+  .legal-content strong {
+    @apply font-semibold text-navy;
+  }
+
+  .legal-content a {
+    @apply font-semibold text-teal-dark underline underline-offset-2 transition hover:text-teal;
+  }
+}
+
+@layer utilities {
+  /* Skips rendering work for long, off-screen sections until they approach
+     the viewport, keeping the initial paint focused on above-the-fold content. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
+
+  /* Applied after the first in-page anchor jump so every section reports its
+     real height before the target position is measured (and stays accurate
+     for later jumps and back/forward navigation). */
+  html.cv-anchor .cv-auto {
+    content-visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Chatwoot launcher: match the Datavexra teal/green theme */
+.woot-widget-bubble {
+  background-color: #0d9488 !important;
+  color: #ffffff !important;
+}
+
+.woot-widget-bubble:hover,
+.woot-widget-bubble:focus-visible {
+  background-color: #0f766e !important;
+}
