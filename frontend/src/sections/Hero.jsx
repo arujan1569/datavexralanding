@@ -29,9 +29,9 @@ export default function Hero() {
               Vex Rely X1
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <a href="#features" className="btn-secondary">
+            <Link to="/#features" className="btn-secondary">
               Explore Features
-            </a>
+            </Link>
           </div>
 
           <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2">
