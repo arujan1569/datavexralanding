@@ -46,7 +46,7 @@ datavexra-landing/
    npm run dev
    ```
 
-   Open http://localhost:5173 in your browser. The contact form posts to `/api/contact`, which Vite proxies to the backend on http://localhost:4242, so **both** servers must be running or the contact form will show a "Could not reach the contact service" error. Use `npm --prefix frontend run dev` and `npm --prefix server run dev` in separate terminals if you prefer running them individually.
+   Open http://localhost:5173 in your browser. The contact form posts to `/api/contact`, which Vite proxies to the backend on http://localhost:4242. If the backend is not running, the form automatically falls back to sending directly to Formspree, so the contact form still works; running both servers is recommended so Turnstile tokens are verified server-side. Use `npm --prefix frontend run dev` and `npm --prefix server run dev` in separate terminals if you prefer running them individually.
 
 5. Create a production build:
 
@@ -107,6 +107,8 @@ The contact form is protected by Cloudflare Turnstile and delivered through your
    ```
 
 3. Start the backend (`cd server; npm run dev`) and the frontend (`cd frontend; npm run dev`). The browser sends the form to `/api/contact`, the server verifies the Turnstile token with Cloudflare, and then forwards the message to Formspree. The secret key never reaches the browser.
+
+   If `/api/contact` is unavailable (for example on static Apache hosting or `npm run preview`), the browser automatically falls back to posting the form directly to Formspree form `xvkrlwkr`. That keeps the form working without a Node server, but the Turnstile token is then only checked in the browser rather than verified server-side, so deploying the backend is still recommended for stronger spam protection. Override the fallback endpoint with `VITE_CONTACT_FORM_ENDPOINT` if needed (defaults to `https://formspree.io/f/xvkrlwkr`).
 
 4. In the Cloudflare Turnstile dashboard, add every hostname that serves the form (for example `localhost` for development and your production domain). Restart the Vite dev server after changing `frontend\.env`.
 

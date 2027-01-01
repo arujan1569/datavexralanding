@@ -8,6 +8,11 @@ Options -MultiViews -Indexes
   RewriteEngine On
   RewriteBase /
 
+  # Never rewrite API routes to the SPA shell. If a backend is proxied under
+  # /api it handles them; otherwise Apache returns a real 404 so the client can
+  # detect the missing API and use its direct Formspree fallback.
+  RewriteRule ^api/ - [L]
+
   # Keep existing files and directories (assets, images, robots.txt, etc.).
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

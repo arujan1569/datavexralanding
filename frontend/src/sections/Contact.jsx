@@ -6,6 +6,34 @@ import { SUPPORT_EMAIL } from '../data/content.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
+const FORMSPREE_CONTACT_ENDPOINT =
+  import.meta.env.VITE_CONTACT_FORM_ENDPOINT || 'https://formspree.io/f/xvkrlwkr';
+
+const contactFieldNames = ['name', 'email', 'company', 'message'];
+
+async function readJsonResponse(response) {
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('json')) return null;
+  return response.json().catch(() => null);
+}
+
+function normalizeApiErrors(data, fallbackMessage) {
+  if (data && Array.isArray(data.errors) && data.errors.length) return data.errors;
+  return [{ field: '_form', message: (data && data.error) || fallbackMessage }];
+}
+
+function normalizeFormspreeErrors(data) {
+  if (data && Array.isArray(data.errors) && data.errors.length) {
+    const normalized = data.errors
+      .filter((item) => item && (item.field || item.message))
+      .map((item) => ({
+        field: contactFieldNames.includes(item.field) ? item.field : '_form',
+        message: item.message || 'Please check this field and try again.',
+      }));
+    if (normalized.length) return normalized;
+  }
+  return null;
+}
 
 const contactItems = [
   {
@@ -109,6 +137,72 @@ export default function Contact() {
     }
   };
 
+  const submitViaApi = async (payload) => {
+    try {
+      const response = await fetch(`${API_BASE}/api/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, turnstileToken: captchaToken }),
+      });
+
+      const data = await readJsonResponse(response);
+
+      // Plain HTML responses come from static hosting rewrites or an unavailable
+      // proxy; 404/405 mean no API route is deployed; server errors mean the API
+      // cannot deliver the message right now. In all cases fall back to posting
+      // straight to Formspree below.
+      if (!data || response.status >= 500 || response.status === 404 || response.status === 405) {
+        return { handled: false };
+      }
+      if (response.ok) return { handled: true, ok: true };
+
+      return {
+        handled: true,
+        ok: false,
+        errors: normalizeApiErrors(
+          data,
+          `Could not send your message. Please try again or email ${SUPPORT_EMAIL}.`
+        ),
+      };
+    } catch {
+      return { handled: false };
+    }
+  };
+
+  const submitViaFormspree = async (payload) => {
+    const response = await fetch(FORMSPREE_CONTACT_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: payload.name,
+        email: payload.email,
+        company: payload.company,
+        message: payload.message,
+        _replyto: payload.email,
+        _subject: 'New Datavexra website enquiry',
+      }),
+    });
+
+    const data = await readJsonResponse(response);
+
+    if (response.ok && data && data.ok !== false) return { ok: true };
+
+    const errors = normalizeFormspreeErrors(data);
+    if (errors) return { ok: false, errors };
+
+    return {
+      ok: false,
+      errors: [
+        {
+          field: '_form',
+          message:
+            (data && typeof data.error === 'string' && data.error) ||
+            `Could not send your message. Please try again or email ${SUPPORT_EMAIL}.`,
+        },
+      ],
+    };
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (status === 'submitting') return;
@@ -128,50 +222,57 @@ export default function Contact() {
     setStatus('submitting');
     setErrors([]);
 
-    try {
-      const response = await fetch(`${API_BASE}/api/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, turnstileToken: captchaToken }),
-      });
+    const payload = {
+      name: form.name,
+      email: form.email,
+      company: form.company,
+      message: form.message,
+    };
 
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok || !data) {
-        setErrors(
-          data && Array.isArray(data.errors) && data.errors.length
-            ? data.errors
-            : [
-                {
-                  field: '_form',
-                  message: data
-                    ? data.error ||
-                      `Could not send your message. Please try again or email ${SUPPORT_EMAIL}.`
-                    : `Could not reach the contact service. Please try again in a moment or email ${SUPPORT_EMAIL}.`,
-                },
-              ]
-        );
-        setStatus('idle');
-        setCaptchaToken('');
-        turnstileRef.current?.reset();
-        return;
-      }
-
+    const finishSuccess = () => {
       setStatus('succeeded');
       setForm(initialForm);
       setCaptchaError('');
       setCaptchaToken('');
       turnstileRef.current?.reset();
+    };
+
+    const finishFailure = (nextErrors) => {
+      setErrors(nextErrors);
+      setStatus('idle');
+      setCaptchaToken('');
+      turnstileRef.current?.reset();
+    };
+
+    const apiResult = await submitViaApi(payload);
+
+    if (apiResult.ok) {
+      finishSuccess();
+      return;
+    }
+
+    if (apiResult.handled) {
+      finishFailure(apiResult.errors);
+      return;
+    }
+
+    // Static deployments (Apache/Netlify/Vercel without the Node API) and local
+    // previews have no /api/contact route. Deliver via Formspree directly so the
+    // form still works there; the Turnstile check above still gates submission.
+    try {
+      const directResult = await submitViaFormspree(payload);
+      if (directResult.ok) {
+        finishSuccess();
+        return;
+      }
+      finishFailure(directResult.errors);
     } catch {
-      setErrors([
+      finishFailure([
         {
           field: '_form',
           message: `Network error. Please check your connection and try again, or email ${SUPPORT_EMAIL}.`,
         },
       ]);
-      setStatus('idle');
-      setCaptchaToken('');
-      turnstileRef.current?.reset();
     }
   };
 
