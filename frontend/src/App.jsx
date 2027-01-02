@@ -17,6 +17,7 @@ import Contact from './sections/Contact.jsx';
 // Secondary routes are split into their own chunks so the landing page only
 // ships the JavaScript it needs.
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
+const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
 const TechSolutionPage = lazy(() => import('./pages/TechSolutionPage.jsx'));
 const LegalPage = lazy(() => import('./pages/LegalPage.jsx'));
 const SuccessPage = lazy(() => import('./pages/SuccessPage.jsx'));
@@ -54,7 +55,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/about" element={<AboutPage />} />
-            <Route path="/vex-rely-x1" element={<TechSolutionPage />} />
+            <Route path="/vex-rely-x1" element={<ProductPage />} />
             <Route path="/tech-solution" element={<TechSolutionPage />} />
             <Route path="/checkout/success" element={<SuccessPage />} />
             <Route path="/checkout/cancel" element={<CancelPage />} />

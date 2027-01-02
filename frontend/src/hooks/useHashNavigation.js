@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { navLinks } from '../data/content.js';
+
+const LANDING_SECTION_IDS = new Set(navLinks.map((link) => link.href.slice(1)));
 
 /**
  * Below-the-fold sections use `content-visibility: auto`, so skipped sections
@@ -32,6 +35,7 @@ function scrollToHash(hash) {
  */
 export default function useHashNavigation() {
   const { pathname, hash, key } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (pathname !== '/' || !hash) return undefined;
@@ -39,6 +43,17 @@ export default function useHashNavigation() {
     const frame = window.requestAnimationFrame(() => scrollToHash(hash));
     return () => window.cancelAnimationFrame(frame);
   }, [pathname, hash, key]);
+
+  // Section anchors such as `#about` only exist on the landing page. When one
+  // is used from another route (e.g. clicking "About" on /vex-rely-x1),
+  // forward it to the matching landing section instead of leaving a dead hash.
+  useEffect(() => {
+    if (pathname === '/' || !hash) return;
+    const id = decodeURIComponent(hash.slice(1));
+    if (!LANDING_SECTION_IDS.has(id)) return;
+    if (document.getElementById(id)) return;
+    navigate(`/${hash}`, { replace: true });
+  }, [pathname, hash, navigate]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -52,7 +67,13 @@ export default function useHashNavigation() {
       if (!anchor) return;
       const href = anchor.getAttribute('href');
       if (!href || !href.startsWith('#') || href === '#') return;
-      if (window.location.pathname !== '/') return;
+      if (window.location.pathname !== '/') {
+        const id = decodeURIComponent(href.slice(1));
+        if (!LANDING_SECTION_IDS.has(id)) return;
+        event.preventDefault();
+        navigate(`/#${id}`);
+        return;
+      }
       const target = document.getElementById(decodeURIComponent(href.slice(1)));
       if (!target) return;
 
@@ -69,5 +90,5 @@ export default function useHashNavigation() {
       window.removeEventListener('hashchange', handleHashChange);
       document.removeEventListener('click', handleClick);
     };
-  }, []);
+  }, [navigate]);
 }
